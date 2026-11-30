@@ -687,6 +687,117 @@ mod ship_tests {
 }
 
 #[cfg(test)]
+mod attacker_limit_tests {
+    use crate::{
+        filters::{KillmailSide::Attackers, *},
+        zkb::*,
+    };
+
+    #[test]
+    fn test_attacker_limit_reached_is_exclude() {
+        let filter_set = FilterSet {
+            guild_id: 100,
+            channel_id: 1,
+            filters: vec![String::from("attacker_limit:5")],
+        };
+
+        let mut config = Config {
+            filter_sets: vec![filter_set],
+            compiled_filters: vec![],
+        };
+
+        let killmail = Killmail {
+            killmail_id: 1,
+            esi: KillmailData {
+                system_id: 30000142, // system in region 10000002
+                attackers: vec![Participant::default(); 30],
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+
+        let result = config
+            .filter(&killmail)
+            .expect("expected results to be Some");
+        assert_eq!(result, vec![]);
+    }
+
+    #[test]
+    fn test_attacker_limit_with_no_other_matches_is_empty() {
+        let filter_set = FilterSet {
+            guild_id: 100,
+            channel_id: 1,
+            filters: vec![
+                String::from("attacker_limit:50"),
+                String::from("corp:10000"),
+            ],
+        };
+
+        let mut config = Config {
+            filter_sets: vec![filter_set],
+            compiled_filters: vec![],
+        };
+
+        let killmail = Killmail {
+            killmail_id: 1,
+            esi: KillmailData {
+                system_id: 30000142, // system in region 10000002
+                attackers: vec![Participant::default(); 30],
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+
+        let result = config
+            .filter(&killmail)
+            .expect("expected results to be Some");
+
+        assert_eq!(result, vec![]);
+    }
+
+    #[test]
+    fn test_attacker_limit_with_other_matches_is_include() {
+        let filter_set = FilterSet {
+            guild_id: 100,
+            channel_id: 1,
+            filters: vec![
+                String::from("attacker_limit:50"),
+                String::from("corp:20000"),
+            ],
+        };
+
+        let mut config = Config {
+            filter_sets: vec![filter_set],
+            compiled_filters: vec![],
+        };
+
+        let mut attackers = vec![Participant::default(); 30];
+        attackers.push(Participant {
+            character_id: Some(1),
+            corporation_id: Some(20000),
+            alliance_id: Some(3),
+            ship_type_id: Some(4),
+        });
+
+        let killmail = Killmail {
+            killmail_id: 1,
+            esi: KillmailData {
+                system_id: 30000142, // system in region 10000002
+                attackers: attackers,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+
+        let result = config
+            .filter(&killmail)
+            .expect("expected results to be Some");
+
+        assert_eq!(result, vec![(1, Some(Attackers))]);
+    }
+}
+
+#[cfg(test)]
 mod config_tests {
     use crate::{filters::*, zkb::*};
 
@@ -720,6 +831,49 @@ mod config_tests {
                     ship_type_id: Some(12747),
                     ..Default::default()
                 }],
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+
+        let result = config
+            .filter(&killmail)
+            .expect("expected results to be Some");
+        assert_eq!(result, vec![]);
+    }
+
+    #[test]
+    fn test_complex_participant_priority() {
+        let filter_set = FilterSet {
+            guild_id: 100,
+            channel_id: 1,
+            filters: vec![
+                String::from("region:10000002"),
+                String::from("corp:500000"),
+                String::from("alliance:400000"),
+                String::from("ship:12747"),
+                String::from("attacker_limit:5"),
+            ],
+        };
+
+        let mut config = Config {
+            filter_sets: vec![filter_set],
+            compiled_filters: vec![],
+        };
+
+        let mut attackers = vec![Participant::default(); 30];
+        attackers.push(Participant {
+            character_id: Some(1),
+            corporation_id: Some(500000),
+            alliance_id: Some(3),
+            ship_type_id: Some(4),
+        });
+
+        let killmail = Killmail {
+            killmail_id: 1,
+            esi: KillmailData {
+                system_id: 30000142, // system in region 10000002
+                attackers,
                 ..Default::default()
             },
             ..Default::default()

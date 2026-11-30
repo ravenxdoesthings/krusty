@@ -113,7 +113,7 @@ impl FilterSet {
         hasher.update(filters.as_bytes());
 
         let result = hasher.finalize();
-        format!("{:x}", result)
+        result.iter().map(|b| format!("{b:02x}")).collect()
     }
 
     pub fn compile(&self) -> Result<CompiledFilters, anyhow::Error> {
@@ -139,6 +139,7 @@ pub enum FilterKind {
     Character,
     Corporation,
     Alliance,
+    AttackerLimit,
 }
 
 impl FilterKind {
@@ -150,6 +151,7 @@ impl FilterKind {
             "character" => FilterKind::Character,
             "corporation" | "corp" => FilterKind::Corporation,
             "alliance" => FilterKind::Alliance,
+            "attacker_limit" => FilterKind::AttackerLimit,
             _ => return Err(anyhow::format_err!("Unknown filter kind: {}", s)),
         };
         Ok(val)
@@ -242,6 +244,7 @@ impl Filter {
             FilterKind::Corporation => self.filter_corp(killmail),
             FilterKind::Alliance => self.filter_alliance(killmail),
             FilterKind::Ship => self.filter_ship_type(killmail),
+            FilterKind::AttackerLimit => self.filter_attacker_limit(killmail),
         }
     }
 
@@ -323,6 +326,16 @@ impl Filter {
             FilterResult::Include(_) => FilterResult::Include(None),
             FilterResult::NoMatch => FilterResult::NoMatch,
         }
+    }
+
+    fn filter_attacker_limit(&self, killmail: &crate::zkb::KillmailData) -> FilterResult {
+        if let Some(amount) = self.ids.first()
+            && (killmail.attackers.len() as u64) > *amount
+        {
+            return FilterResult::Exclude;
+        }
+
+        FilterResult::NoMatch
     }
 
     fn filter_participant_data(

@@ -239,6 +239,7 @@ impl Gateway {
             color: Self::color(kind),
             description: Some(meta.description.clone()),
             fields: vec![],
+            flags: None,
             footer: None,
             image: None,
             kind: "link".to_owned(),
