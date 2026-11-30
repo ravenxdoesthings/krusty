@@ -28,7 +28,7 @@ impl Default for KillmailData {
     }
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 pub struct Participant {
     pub character_id: Option<u64>,
     pub corporation_id: Option<u64>,
