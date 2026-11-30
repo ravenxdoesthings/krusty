@@ -26,7 +26,7 @@ tracing-opentelemetry = "0.34.0"
 opentelemetry = "0.33.1"
 opentelemetry_sdk = { version = "0.33.1", features = ["tokio", "logs", "trace"] }
 opentelemetry-semantic-conventions = "0.33.1"
-opentelemetry-otlp = { version = "0.33.1", features = ["grpc-tonic", "logs", "trace"] }
+opentelemetry-otlp = { version = "0.33.1", features = ["grpc-tonic", "logs", "trace", "tls-aws-lc"] }
 opentelemetry-appender-tracing = "0.33.1"
 rand = { version = "0.10.4", features = ["thread_rng"] }
 redis = "1.8.3"
@@ -35,5 +35,5 @@ rust-embed = "8.14.0"
 tokio-util = "0.7.20"
 lazy_static = "1.5.1"
 csv = "1.4.0"
-sha2 = "0.11.2"
+sha2 = "0.11.3"
 rustls = { version = "0.23.46", features = ["ring"] }

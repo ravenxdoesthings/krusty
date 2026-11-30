@@ -159,9 +159,10 @@ impl Gateway {
         let command_handler = command::Handler::build(app_config, store, guild_ids)?;
         command::register_commands(&command_handler, &client).await?;
 
-        let shards =
-            twilight_gateway::create_recommended(&client, config, |_, builder| builder.build())
-                .await?;
+        let info = client.gateway().authed().await?.model().await?;
+        let shards: Vec<Shard> = twilight_gateway::bucket(0, 1, info.shards)
+            .map(|id| Shard::with_config(id, config.clone()))
+            .collect();
 
         let mut senders = Vec::with_capacity(shards.len());
         let mut tasks = Vec::with_capacity(shards.len());

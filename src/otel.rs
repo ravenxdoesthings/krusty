@@ -1,6 +1,5 @@
 use opentelemetry::{KeyValue, trace::TracerProvider as _};
 use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
-use opentelemetry_otlp::WithExportConfig;
 use opentelemetry_sdk::{
     Resource,
     logs::{LoggerProviderBuilder, SdkLoggerProvider},
@@ -36,7 +35,6 @@ fn init_logger_provider(queue_id: &str) -> SdkLoggerProvider {
 fn init_tracer_provider(queue_id: &str) -> SdkTracerProvider {
     let exporter = opentelemetry_otlp::SpanExporter::builder()
         .with_http()
-        .with_protocol(opentelemetry_otlp::Protocol::Grpc)
         .build()
         .unwrap();
 
